@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Blog Table ⭐ Import
 // @namespace        http://tampermonkey.net/
-// @version        0.9
+// @version        1.0
 // @description        CSV・TSVファイルのデータを表に展開する　「Ctrl+F3」
 // @author        Ameba Blog User
 // @match        https://blog.ameba.jp/ucs/entry/srventryinsertinput.do*
@@ -64,7 +64,8 @@ function main(){
                         let node=iframe_doc.getSelection()?.anchorNode;
                         if(!(node?.nodeType===Node.TEXT_NODE? node.parentElement : node)
                            ?.closest ?.('table')){
-                            remove_mark(); }}}}
+                            remove_mark();
+                            node=iframe_doc.body.lastElementChild; }}}}
 
             let gate=-1;
             if(event.ctrlKey==true){
@@ -174,19 +175,36 @@ function main(){
                         if(event.ctrlKey){ //「Ctrl+Click」
                             remove_mark();
                             let elm=iframe_doc.elementFromPoint(event.clientX, event.clientY);
-                            if(elm.tagName=='P' || elm.tagName=='DIV'){
-                                elm.classList.add('csv_active');
+
+                            if(elm && elm!==iframe_doc.body && iframe_doc.body.contains(elm)){
+                                if(elm.tagName=='P' || elm.tagName=='DIV'){
+                                    elm.classList.add('csv_active');
+                                    task=2;
+                                    show_first(0);
+                                    edit_table(task, elm); } //「表作成」
+                                else{
+                                    task=1;
+                                    edit_table(task, 0); }} // 操作のリセット
+
+                            else{ // 記入行が無い範囲をクリックした場合 本文末尾に空白行を生成
+                                let elm=null;
+                                let last_p=iframe_doc.querySelector('body.cke_editable > p:last-of-type');
+                                if(last_p && last_p.childNodes.length===1 &&
+                                   last_p.firstChild.nodeName ==="BR"){
+                                    elm=last_p;
+                                    elm.classList.add('csv_active'); }
+                                else{
+                                    let line='<p class="csv_active"><br></p>';
+                                    iframe_doc.body.insertAdjacentHTML('beforeend', line);
+                                    elm=iframe_doc.querySelector('.csv_active'); }
+
                                 task=2;
                                 show_first(0);
                                 edit_table(task, elm); } //「表作成」
-                            else{
-                                task=1;
-                                edit_table(task, 0); }} // 操作のリセット
 
+                        } // if(event.ctrlKey)
                     } // if(task==1 || task==2)
-
                 } // selector()
-
             }}
 
     } // enhanced()
