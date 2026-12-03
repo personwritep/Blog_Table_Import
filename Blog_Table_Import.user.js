@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Blog Table ⭐ Import
 // @namespace        http://tampermonkey.net/
-// @version        1.0
+// @version        1.1
 // @description        CSV・TSVファイルのデータを表に展開する　「Ctrl+F3」
 // @author        Ameba Blog User
 // @match        https://blog.ameba.jp/ucs/entry/srventryinsertinput.do*
@@ -374,8 +374,8 @@ function main(){
             let t_width_g=getComputedStyle(cn_table).width; //「width: max-content」の実測値
             if(t_width_g){
                 t_width=Math.ceil((t_width_g.replace('px', ''))); // 切り上げ
-                if(t_width>1200){
-                    t_width=1200; }}
+                if(t_width>20000){
+                    t_width=20000; }}
             else{
                 t_width=580; }
 
