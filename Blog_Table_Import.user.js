@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Blog Table ⭐ Import
 // @namespace        http://tampermonkey.net/
-// @version        1.1
+// @version        1.2
 // @description        CSV・TSVファイルのデータを表に展開する　「Ctrl+F3」
 // @author        Ameba Blog User
 // @match        https://blog.ameba.jp/ucs/entry/srventryinsertinput.do*
@@ -108,7 +108,16 @@ function main(){
 
             '<div id="csv_first">'+
             '<div class="announce">'+
-            '「table表」を作成する場所を<b>「Ctrl+左Click」</b>で指定してください</div>'+
+            '<b>◀Import▶</b>　　  「table表」を作成する場所を<b>「Ctrl+左Click」</b>で指定してください</div>'+
+            '<span class="csv_help">？</span>'+
+            '</div>'+
+
+            '<div id="csv_second">'+
+            '<div class="repair_panel">'+
+            '「Alt+Click」でセルを指定 ➔ 指定セルの前に'+
+            '<button class="add_cell_b">セル追加</button>　指定セルの後に'+
+            '<button class="add_cell_a">セル追加</button>　指定セルを'+
+            '<button class="del_cell">セル削除</button></div>'+
             '<span class="csv_help">？</span>'+
             '</div>'+
 
@@ -132,12 +141,15 @@ function main(){
             'padding: 3px 0 0; width: 17px; background: #fff; }'+
             '#csv_col, #csv_row { width: 50px; text-align: center; }'+
 
-            '#csv_first { position: absolute; top: 0; left: 0; color: #fff; background: #2196f3; '+
-            'width: 100%; padding: 10px 0; font-size: 16px; text-align: center; }'+
+            '#csv_first, #csv_second { position: absolute; top: 0; left: 0; color: #fff; width: 100%; '+
+            'background: #2196f3; padding: 10px 0; font-size: 16px; text-align: center; }'+
             '.csv_help { position: absolute; top: 11px; right: 25px; padding: 3px 1px 0; '+
             'font: bold 18px/16px Meiryo; border: 1px solid #2196f3; border-radius: 30px; '+
             'color: #2196f3; background: #fff; cursor: pointer; }'+
-            '.announce { text-align: left; margin-left: 60px; }'+
+            '.announce { text-align: left; margin-left: 20px; }'+
+            '.repair_panel { font: 16px/18px Meiryo; text-align: left; margin: -4px 0 0 30px; }'+
+            '.add_cell_b, .add_cell_a, .del_cell { font-weight: bold; color: #2196f3; background: #fff; '+
+            'padding: 5px 6px 2px; margin: 0 6px; border: 1px solid #fff; border-radius: 4px; }'+
             '</style>'+
             '</div>';
 
@@ -157,6 +169,7 @@ function main(){
                 let style_csv_if=
                     '<style id="style_csv_if">'+
                     '.csv_active { box-shadow: #fff -4px 0px, #2196f3 -8px 0px !important; }'+
+                    '.csv_active_r { box-shadow: inset 0 0 100px #ff000060; }'+
                     '</style>';
 
                 if(!iframe_doc.head.querySelector('#style_csv_if')){
@@ -170,7 +183,7 @@ function main(){
 
 
                 function selector(event){
-                    if(task==1 || task==2){
+                    if(task==1 || task==2 || task==3){
                         event.stopImmediatePropagation();
                         if(event.ctrlKey){ //「Ctrl+Click」
                             remove_mark();
@@ -203,7 +216,20 @@ function main(){
                                 edit_table(task, elm); } //「表作成」
 
                         } // if(event.ctrlKey)
-                    } // if(task==1 || task==2)
+
+
+                        if(event.altKey){ //「Alt+Click」
+                            remove_mark();
+                            show_first(2);
+                            let elm=iframe_doc.elementFromPoint(event.clientX, event.clientY);
+
+                            if(elm && elm.closest('td')){
+                                let td=elm.closest('td');
+                                task=3;
+                                cell_repair(td);
+                            }}
+
+                    } // if(task==1 || task==2 || task==3)
                 } // selector()
             }}
 
@@ -442,26 +468,99 @@ function main(){
             for(let k=0; k<item.length; k++){
                 item[k].classList.remove('csv_active');
                 if(item[k].classList.length===0){
-                    item[k].removeAttribute('class'); }}}}
+                    item[k].removeAttribute('class'); }}
+
+            let item_r=iframe_doc.querySelectorAll('.csv_active_r');
+            for(let k=0; k<item_r.length; k++){
+                item_r[k].classList.remove('csv_active_r');
+                if(item_r[k].classList.length===0){
+                    item_r[k].removeAttribute('class'); }}}}
 
 
 
     function show_first(n){
         let first=document.querySelector('#csv_first');
-        if(first){
+        let second=document.querySelector('#csv_second');
+        if(first && second){
             if(n==0){
-                first.style.display='none'; }
-            else{
-                first.style.display='block'; }}
+                first.style.display='none';
+                second.style.display='none'; }
+            else if(n==1){
+                first.style.display='block';
+                second.style.display='none'; }
+            else if(n==2){
+                first.style.display='none';
+                second.style.display='block'; }}
 
         let csv_help=document.querySelectorAll('.csv_help');
-        if(csv_help.length==2){
+        if(csv_help.length==3){
             csv_help.forEach(button=>{
                 button.onclick=function(){
                     let url='https://ameblo.jp/personwritep/entry-12842673232.html';
                     window.open(url, target="_blank"); }}); }
 
     } // show_first()
+
+
+
+    function cell_repair(td){
+        if(task==3){
+            let table=td.closest('table');
+            if(table){
+                td.classList.add('csv_active_r');
+
+                let add_cell_b=document.querySelector('.add_cell_b');
+                if(add_cell_b){
+                    add_cell_b.onclick=()=>{
+                        table_style_fix(table);
+                        let add_elm='<td></td>';
+                        td.insertAdjacentHTML('beforebegin', add_elm);
+                        fill_cells(table); }}
+
+
+                let add_cell_a=document.querySelector('.add_cell_a');
+                if(add_cell_a){
+                    add_cell_a.onclick=()=>{
+                        table_style_fix(table);
+                        let add_elm='<td></td>';
+                        td.insertAdjacentHTML('afterend', add_elm);
+                        fill_cells(table); }}
+
+
+                let del_cell=document.querySelector('.del_cell');
+                if(del_cell){
+                    table_style_fix(table);
+                    del_cell.onclick=()=>{
+                        td.remove();
+                        fill_cells(table); }}
+
+
+                function table_style_fix(table){
+                    table.style.width='max-content'; }
+
+
+                function fill_cells(table){
+                    let rows=Array.from(table.rows);
+                    if(rows.length===0) return;
+
+                    let maxCols=Math.max(...rows.map(row=>row.cells.length));
+
+                    for(let row of rows){
+                        let isThead=row.parentElement?.tagName==='THEAD';
+                        while(row.cells.length<maxCols){
+                            let td=document.createElement('td');
+                            if(isThead){
+                                td.innerHTML='<br>'; }
+                            row.appendChild(td); }}
+
+                    while(rows[0].cells.length>0 &&
+                          rows.every(row=>row.cells[row.cells.length - 1].textContent.trim()==='')){
+                        for(let row of rows){
+                            row.deleteCell(-1); }} // -1 指定で末尾セルを削除
+
+                } // fill_cells
+
+            }}} // cell_repair()
 
 
 
