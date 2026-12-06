@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Blog Table ⭐ Import
 // @namespace        http://tampermonkey.net/
-// @version        1.2
+// @version        1.3
 // @description        CSV・TSVファイルのデータを表に展開する　「Ctrl+F3」
 // @author        Ameba Blog User
 // @match        https://blog.ameba.jp/ucs/entry/srventryinsertinput.do*
@@ -106,18 +106,28 @@ function main(){
             '<span class="csv_button2 csv_sw">データを表に展開する</span>'+
             '<span class="csv_help">？</span>'+
 
-            '<div id="csv_first">'+
+            '<div id="csv_panel0" class="sub_panel">'+
             '<div class="announce">'+
-            '<b>◀Import▶</b>　　  「table表」を作成する場所を<b>「Ctrl+左Click」</b>で指定してください</div>'+
+            '<b>◀Import▶</b>'+
+            '「table表」を作成する場所を<b>「Ctrl+左Click」</b>で指定してください</div>'+
             '<span class="csv_help">？</span>'+
             '</div>'+
 
-            '<div id="csv_second">'+
+            '<div id="csv_panel1" class="sub_panel">'+
             '<div class="repair_panel">'+
-            '「Alt+Click」でセルを指定 ➔ 指定セルの前に'+
-            '<button class="add_cell_b">セル追加</button>　指定セルの後に'+
-            '<button class="add_cell_a">セル追加</button>　指定セルを'+
-            '<button class="del_cell">セル削除</button></div>'+
+            '「Alt+Click」でセルを指定 ➔　'+
+            '指定セルの 前に<button class="add_cell_b act_sw">セル追加</button>　'+
+            '指定セルの 後に<button class="add_cell_a act_sw">セル追加</button>　'+
+            '指定セルを<button class="del_cell act_sw">セル削除</button></div>'+
+            '<span class="csv_help">？</span>'+
+            '</div>'+
+
+            '<div id="csv_panel2" class="sub_panel">'+
+            '<div class="repair_panel">'+
+            '「Alt+Click」でセルを指定 ➔　'+
+            '指定セルの<button class="add_row_u act_sw">上行を追加</button>　'+
+            '指定セルの<button class="add_row_l act_sw">下行を追加</button>　'+
+            '指定セルの行を<button class="del_row act_sw">行削除</button></div>'+
             '<span class="csv_help">？</span>'+
             '</div>'+
 
@@ -141,14 +151,14 @@ function main(){
             'padding: 3px 0 0; width: 17px; background: #fff; }'+
             '#csv_col, #csv_row { width: 50px; text-align: center; }'+
 
-            '#csv_first, #csv_second { position: absolute; top: 0; left: 0; color: #fff; width: 100%; '+
+            '.sub_panel { position: absolute; top: 0; left: 0; color: #fff; width: 100%; '+
             'background: #2196f3; padding: 10px 0; font-size: 16px; text-align: center; }'+
             '.csv_help { position: absolute; top: 11px; right: 25px; padding: 3px 1px 0; '+
             'font: bold 18px/16px Meiryo; border: 1px solid #2196f3; border-radius: 30px; '+
             'color: #2196f3; background: #fff; cursor: pointer; }'+
             '.announce { text-align: left; margin-left: 20px; }'+
             '.repair_panel { font: 16px/18px Meiryo; text-align: left; margin: -4px 0 0 30px; }'+
-            '.add_cell_b, .add_cell_a, .del_cell { font-weight: bold; color: #2196f3; background: #fff; '+
+            '.act_sw { font-weight: bold; color: #2196f3; background: #fff; '+
             'padding: 5px 6px 2px; margin: 0 6px; border: 1px solid #fff; border-radius: 4px; }'+
             '</style>'+
             '</div>';
@@ -218,16 +228,24 @@ function main(){
                         } // if(event.ctrlKey)
 
 
-                        if(event.altKey){ //「Alt+Click」
+                        if(event.altKey){ //「Alt」
                             remove_mark();
-                            show_first(2);
+
                             let elm=iframe_doc.elementFromPoint(event.clientX, event.clientY);
 
-                            if(elm && elm.closest('td')){
-                                let td=elm.closest('td');
-                                task=3;
-                                cell_repair(td);
-                            }}
+                            if(event.ctrlKey){ //「Ctrl+Alt+Click」
+                                show_first(3);
+                                if(elm && elm.closest('td')){
+                                    let td=elm.closest('td');
+                                    task=3;
+                                    cell_repair_row(td); }}
+                            else{ //「Alt+Click」
+                                show_first(2);
+                                if(elm && elm.closest('td')){
+                                    let td=elm.closest('td');
+                                    task=3;
+                                    cell_repair_col(td);
+                                }}}
 
                     } // if(task==1 || task==2 || task==3)
                 } // selector()
@@ -479,21 +497,29 @@ function main(){
 
 
     function show_first(n){
-        let first=document.querySelector('#csv_first');
-        let second=document.querySelector('#csv_second');
-        if(first && second){
+        let panel0=document.querySelector('#csv_panel0');
+        let panel1=document.querySelector('#csv_panel1');
+        let panel2=document.querySelector('#csv_panel2');
+        if(panel0 && panel1 && panel2){
             if(n==0){
-                first.style.display='none';
-                second.style.display='none'; }
+                panel0.style.display='none';
+                panel1.style.display='none';
+                panel2.style.display='none'; }
             else if(n==1){
-                first.style.display='block';
-                second.style.display='none'; }
+                panel0.style.display='block';
+                panel1.style.display='none';
+                panel2.style.display='none'; }
             else if(n==2){
-                first.style.display='none';
-                second.style.display='block'; }}
+                panel0.style.display='none';
+                panel1.style.display='block';
+                panel2.style.display='none'; }
+            else if(n==3){
+                panel0.style.display='none';
+                panel1.style.display='none';
+                panel2.style.display='block'; }}
 
         let csv_help=document.querySelectorAll('.csv_help');
-        if(csv_help.length==3){
+        if(csv_help.length>0){
             csv_help.forEach(button=>{
                 button.onclick=function(){
                     let url='https://ameblo.jp/personwritep/entry-12842673232.html';
@@ -503,7 +529,7 @@ function main(){
 
 
 
-    function cell_repair(td){
+    function cell_repair_col(td){
         if(task==3){
             let table=td.closest('table');
             if(table){
@@ -560,7 +586,65 @@ function main(){
 
                 } // fill_cells
 
-            }}} // cell_repair()
+            }}} // cell_repair_col()
+
+
+
+    function cell_repair_row(td){
+        if(task==3){
+            let table=td.closest('table');
+            if(table){
+                td.classList.add('csv_active_r');
+
+
+                let add_row_u=document.querySelector('.add_row_u');
+                if(add_row_u){
+                    table_style_fix(table);
+                    add_row_u.onclick=()=>{
+                        let reffer_tr=td.closest('tr');
+                        let clone_tr=reffer_tr.cloneNode(true);
+                        let allTd_c=clone_tr.querySelectorAll('td');
+
+                        for(let k=0; k<allTd_c.length; k++){
+                            allTd_c[k].textContent='';
+                            if(allTd_c[k].classList.contains('csv_active_r')){
+                                allTd_c[k].classList.remove('csv_active_r');
+                                if(allTd_c[k].classList.length===0){
+                                    allTd_c[k].removeAttribute('class'); }}}
+
+                        reffer_tr.before(clone_tr); }}
+
+
+                let add_row_l=document.querySelector('.add_row_l');
+                if(add_row_l){
+                    table_style_fix(table);
+                    add_row_l.onclick=()=>{
+                        let reffer_tr=td.closest('tr');
+                        let clone_tr=reffer_tr.cloneNode(true);
+                        let allTd_c=clone_tr.querySelectorAll('td');
+
+                        for(let k=0; k<allTd_c.length; k++){
+                            allTd_c[k].textContent='';
+                            if(allTd_c[k].classList.contains('csv_active_r')){
+                                allTd_c[k].classList.remove('csv_active_r');
+                                if(allTd_c[k].classList.length===0){
+                                    allTd_c[k].removeAttribute('class'); }}}
+
+                        reffer_tr.after(clone_tr); }}
+
+
+                let del_row=document.querySelector('.del_row');
+                if(del_row){
+                    table_style_fix(table);
+                    del_row.onclick=()=>{
+                        let reffer_tr=td.closest('tr');
+                        reffer_tr.remove(); }}
+
+
+                function table_style_fix(table){
+                    table.style.width='max-content'; }
+
+            }}} // cell_repair_row()
 
 
 
